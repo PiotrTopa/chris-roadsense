@@ -52,7 +52,7 @@ a low-resolution screenshot); "photo" = scaled from a photo on millimetre paper,
 | Lens centres | 25 apart, each 12.5 from the board centre, on the board's centre line | drawing |
 | LED board | 74 x 17, rounded ends, on brass standoffs | drawing |
 | Board back to LED board front | 14.5 | caliper |
-| Board back to the front of the taller (replacement) lens | 26.5, with the lens spacer fitted | caliper |
+| Board back to the front of the taller (replacement) lens | 26.5, with the 4 mm lens spacer fitted | caliper |
 | Tallest part behind the board | 5 | caliper |
 | Lens holder screw holes | 18 between centres, in line with the board's long axis, M2 | caliper |
 | Lens holder base | 14 x 14, two ears about 4 wide | photo (pencil trace) and board silkscreen |
@@ -65,14 +65,38 @@ Around the sensor: small capacitors sit inside the holder cavity up to about 0.3
 sits just outside one corner of the holder, and the flash chip (SO-8) is about 1 mm from one holder ear.
 Standoff screw heads are on the back of the board next to the corner holes.
 
-Not recorded: the replacement lens (type, focal length, barrel diameter) and which spacer thickness is fitted.
-Write them here when known.
+## Replacement lens
+
+Fitted on the patched (ex-IR) camera, in the stock holder on the **4 mm spacer**: "4K Starlight Lens
+1/2.7 inch 8.0MP M12 Mount 6mm Fixed Aperture F1.6", bought as the bundle "With IRCUT" (the lens plus an
+IR-cut switcher holder). Figures from the seller's data sheet:
+
+| Item | Value |
+|---|---|
+| Focal length / aperture | 6.2 mm ±5 % / F1.6 ±10 %, fixed iris, manual focus |
+| Mount | M12 x 0.5 |
+| Back focal length | optical 5.51 ±0.2, mechanical 5.03 ±0.2 (in air) |
+| Total length, front of lens to image plane | 22.24 ±0.2 |
+| Barrel | Ø 14 |
+| Image circle | Ø 7.5 max |
+| Field of view | 1/2.7" 4:3: 51.8° H, 36.6° V, 65.6° D; 1/2.8" 16:9: 53.8° H, 29.3° V, 62.8° D; 1/2.9" 4:3: 47.6° / 32.8° / 59.4° |
+| On this camera (OV2735, 16:9, image diagonal about 6.6) | about 54° x 29°, 65° diagonal |
+| Distortion / relative illumination / chief ray angle (1/2.7") | -17.1 % / 44 % / 12.1° |
+| Entrance pupil ("viewpoint") | 16.3 to 16.6 in front of the image plane for image circles Ø 6.2 to 6.6 |
+| Closest focus | 2 m |
+| Construction | 1 glass + 4 plastic elements; the front element is plastic (wipe with alcohol sparingly) |
+| IR-cut switcher holder from the bundle | body 15 x 15, 15 high, screw holes 2 x Ø 1.65 at 20 apart, switcher block 17.45 x 14 to one side (31.5 overall) |
+
+The switcher holder's 20 mm hole pitch does not match the board's 18 mm, which is why the lens sits in the
+stock holder on a spacer. Whether an IR-cut filter is in the light path in this arrangement is not recorded here.
+
+The other camera keeps its stock 100° lens.
 
 ## Lens spacer
 
 The replacement lens needs a longer distance to the sensor than the stock holder gives, so a spacer goes
 under the stock M12 holder. Source: [`hardware/dualcam/lens_spacer.py`](../hardware/dualcam/lens_spacer.py);
-it builds three thicknesses, 2, 3 and 4 mm.
+it builds three thicknesses, 2, 3 and 4 mm. The 4 mm one is the one in use.
 
 | Feature | Value |
 |---|---|
@@ -125,13 +149,12 @@ turn back under the plate and run along the glass to the headliner; there is abo
 edge and the plate at a 25° glass angle, more at steeper angles. If this orientation gives an upside-down
 picture, rotate it in software.
 
-Lens to glass, camera level, taller lens taken as Ø 14: 6.1 mm at a 25° glass, 3.4 at 35°, 1.1 at 45°.
+Lens to glass, camera level, taller lens Ø 14: 6.1 mm at a 25° glass, 3.4 at 35°, 1.1 at 45°.
 Tray corners swing on a 15.8 radius; the plate underside is 19 from the pivot.
 
 Not checked:
 
 * corner hole diameter (taken as M2), and screwdriver access to the corner screws past the LED board ends;
-* the replacement lens diameter (the clearance figures assume Ø 14);
 * the windscreen angle of the car and the mounting spot;
 * resin on a windscreen in summer: softening and creep are unknown for the resin used. Treat the first print
   as a test over a warm day;
@@ -148,8 +171,10 @@ an opening in its back wall, and that wall would also mask the LED board.
   the glass is enough). Estimate for a 30° glass with the lens centres 12 mm from it: the floor reaches about
   45 mm forward to keep the view clear down to 15° below level, about 65 mm for 20°. Below that the camera
   sees the hood floor.
-* With the 100° lenses and both cameras, the front of the hood is about 130 mm wide: wider than the printer's
-  plate, so it prints on its side or in two halves. One camera alone is much narrower.
+* With the 100° stock lens and both cameras, the front of the hood is about 130 mm wide: wider than the
+  printer's plate, so it prints on its side or in two halves.
+* For the camera with the 6 mm lens alone the hood is small: its view is about 54° x 29°, so the lowest ray is
+  only about 15° below level and the width at 45 mm is about 60 mm.
 * The inside has to be matte: black velvet or flock, or matte paint, and sawtooth ridges on the floor facing
   the lenses. A felt or foam strip on the rim takes up the curve of the glass.
 
