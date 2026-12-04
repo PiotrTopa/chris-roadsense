@@ -172,6 +172,7 @@ the `signs` / `lights` sockets and joins `roadsense.target`; roadsense runs with
 | [chris-integrator](chris-integrator/README.md) | the integrator: design, consolidated topics and API (docs/TOPICS.md), install |
 | [chris-mapper](chris-mapper/README.md) | the map box: map matching, map context, pack format |
 | [HARDWARE.md](docs/HARDWARE.md) | the reference phone, camera path, thermals |
+| [DUALCAM.md](docs/DUALCAM.md) | dual USB camera module: dimensions, lens spacer, windscreen mount (CAD in `hardware/dualcam/`) |
 | [VEHICLE_API.md](docs/VEHICLE_API.md) | vehicle input API: how a car integration feeds GNSS, motion, controls, body signals and range sensors |
 | [MAPS.md](docs/MAPS.md) | map packs: fetch, build, install, licensing |
 | [SUPERCOMBO_SPEC.md](docs/SUPERCOMBO_SPEC.md) | model inputs and outputs in physical units |

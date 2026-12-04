@@ -194,6 +194,9 @@ hottest zone, or whenever `health.governor.level` > 0 or `health.governor.headro
 | Front camera | not in the device tree. |
 | Python | `py3-libcamera` works (used for `tools/camtest.py`). No `cv2` module (Alpine `opencv` ships no Python bindings). |
 
+A second camera option, a dual-lens USB module with its own lens spacer and windscreen mount, is described in
+[DUALCAM.md](DUALCAM.md).
+
 ### Sensor frame timing (VBLANK), measured 2026-10-21
 
 libcamera's configure puts the IMX363 in a mode reporting hblank 4800 and
