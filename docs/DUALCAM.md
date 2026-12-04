@@ -1,9 +1,10 @@
 # Dual USB camera module: hardware, lens spacer and windscreen mount
 
 A second camera option for the car: a cheap dual-lens USB module (one colour camera, one "IR B/W" camera
-on the same board). The IR half was turned into a second colour camera by a firmware patch and a lens swap;
+on the same board). The IR half was turned into a second colour camera by a firmware patch, and the colour half got a
+narrower replacement lens;
 this file records the mechanical side: every dimension that was measured, the printed parts made for it,
-and what is still unchecked. State as of 2026-12-03.
+and what is still unchecked. State as of 2026-12-04.
 
 | | State |
 |---|---|
@@ -18,7 +19,9 @@ and what is still unchecked. State as of 2026-12-03.
 Everything about the firmware (dumping, the patch, writing it back, risk and recovery) lives in the separate
 repository **[PiotrTopa/rts-ircam-colour](https://github.com/PiotrTopa/rts-ircam-colour)**. Its
 `focus_preview.py` serves both cameras as a web page on port 8713 with a sharpness number per camera; it is
-also the tool for aiming the mount (`./focus_preview.py /dev/video2 /dev/video4`).
+also the tool for aiming the mount. Give it the stable names, because the `/dev/videoN` numbers swap when
+the cameras are replugged:
+`./focus_preview.py /dev/v4l/by-id/usb-RGB_RGB_Camera_20221029-video-index0 /dev/v4l/by-id/usb-IR_IR_Camera_20220829-video-index0`.
 
 Colour tuning on the patched camera is borrowed from the colour camera's firmware (another sensor), so it is
 approximate.
@@ -67,7 +70,8 @@ Standoff screw heads are on the back of the board next to the corner holes.
 
 ## Replacement lens
 
-Fitted on the patched (ex-IR) camera, in the stock holder on the **4 mm spacer**: "4K Starlight Lens
+Fitted on the **colour camera** (2ab8:a101, stock firmware; confirmed 2026-12-04 by covering the lens), in
+the stock holder on the **4 mm spacer**: "4K Starlight Lens
 1/2.7 inch 8.0MP M12 Mount 6mm Fixed Aperture F1.6", bought as the bundle "With IRCUT" (the lens plus an
 IR-cut switcher holder). Figures from the seller's data sheet:
 
@@ -80,7 +84,7 @@ IR-cut switcher holder). Figures from the seller's data sheet:
 | Barrel | Ø 14 |
 | Image circle | Ø 7.5 max |
 | Field of view | 1/2.7" 4:3: 51.8° H, 36.6° V, 65.6° D; 1/2.8" 16:9: 53.8° H, 29.3° V, 62.8° D; 1/2.9" 4:3: 47.6° / 32.8° / 59.4° |
-| On this camera (OV2735, 16:9, image diagonal about 6.6) | about 54° x 29°, 65° diagonal |
+| On this camera (16:9; sensor not identified, the listing says 1/2.7") | about 54° x 29°, 65° diagonal |
 | Distortion / relative illumination / chief ray angle (1/2.7") | -17.1 % / 44 % / 12.1° |
 | Entrance pupil ("viewpoint") | 16.3 to 16.6 in front of the image plane for image circles Ø 6.2 to 6.6 |
 | Closest focus | 2 m |
@@ -88,9 +92,24 @@ IR-cut switcher holder). Figures from the seller's data sheet:
 | IR-cut switcher holder from the bundle | body 15 x 15, 15 high, screw holes 2 x Ø 1.65 at 20 apart, switcher block 17.45 x 14 to one side (31.5 overall) |
 
 The switcher holder's 20 mm hole pitch does not match the board's 18 mm, which is why the lens sits in the
-stock holder on a spacer. Whether an IR-cut filter is in the light path in this arrangement is not recorded here.
+stock holder on a spacer.
 
-The other camera keeps its stock 100° lens.
+The patched (ex-IR) camera has a 100° lens with an IR-cut filter (its original IR band-pass lens is off;
+most likely it carries the colour camera's original lens). Which physical lens went where is not recorded and
+does not matter; what matters is the role of each camera.
+
+**Which is which (for services consuming the cameras):**
+
+| Role | Lens | USB device | Stable device name |
+|---|---|---|---|
+| Narrow (about 54° x 29°) | 6 mm Starlight + IR-cut, on the spacer | `2ab8:a101` "RGB Camera" | `/dev/v4l/by-id/usb-RGB_RGB_Camera_20221029-video-index0` |
+| Wide (about 100°) | 100° M12 with IR-cut | `2ab8:c101` "IR Camera" (patched firmware) | `/dev/v4l/by-id/usb-IR_IR_Camera_20220829-video-index0` |
+
+Feed each stream to the model input that expects its field of view; never select by `/dev/videoN`, those
+numbers swap on replug.
+
+An IR-cut filter is now glued in front of the replacement lens. With it the colour is neutral once the
+spacer is blackened (see below).
 
 ## Lens spacer
 
@@ -107,7 +126,11 @@ it builds three thicknesses, 2, 3 and 4 mm. The 4 mm one is the one in use.
 | Lens height gained | exactly the spacer thickness; the collar only locates the holder |
 
 * Holder screws must be longer by the spacer thickness.
-* Resin can be translucent: blacken the spacer if the picture looks washed out.
+* The light-grey resin is translucent at 4 mm: light enters through the spacer wall, reaches the sensor
+  without passing the lens or the IR-cut filter, and gives a pink cast (red and near-IR pass the resin best)
+  plus an even haze. Measured 2026-12-04 on the grey spacer: mid-tone R/G/B 181/155/177, 1st-percentile
+  luma 134; after painting the spacer black (UV nail polish) 163/165/167 and 108, edge detail about double.
+  Blacken every spacer (paint, black heat-shrink) or print it in an opaque resin.
 * The collar overhangs the connector-side board edge by about 0.4 mm.
 
 ## Windscreen mount
