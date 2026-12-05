@@ -601,7 +601,7 @@ int main(int argc, char **argv) {
             oc_news = false;
             const std::string cj = calib_json(pub_calib, pub_k, p.cur->seq, oc);
             srv.set_greeting(cj);
-            srv.publish(cj);
+            srv.publish_keep(cj);          // an event: a slow client loses frames, never the calibration
             calib_published = true;
         }
         // The policy's rate: configured, lowered by the governor's `policy_hz` (shed before the road model's rate).

@@ -1,7 +1,8 @@
 // Newline-delimited JSON publisher with a per-client greeting.
 //
 // Same contract and behaviour as camerad/jsonsock.h (JsonLineServer: non-blocking, in-order,
-// clients with > 1 MiB queued are dropped, client input discarded), plus one addition that
+// a client with > 1 MiB queued loses its oldest queued lines, whole ones, and keeps its
+// connection; publish_keep() lines are never dropped; client input discarded), plus one addition that
 // modeld needs: a greeting line (the current `calib` message) queued to every client right
 // after it is accepted (docs/ARCHITECTURE.md: calib is sent to every client when it connects).
 // Kept local to modeld so camerad/ is not modified; if jsonsock.h grows an on-connect hook
@@ -11,6 +12,8 @@
 #include <cerrno>
 #include <cstdint>
 #include <cstring>
+#include <deque>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -65,6 +68,9 @@ public:
     }
 
     size_t client_count() const { return clients_.size(); }
+    uint64_t disconnected_slow() const { return slow_drops_; }
+    // Lines dropped from the queues of clients that did not read fast enough.
+    uint64_t dropped_lines() const { return dropped_lines_; }
 
     void service() {
         accept_all();
@@ -79,24 +85,26 @@ public:
 
     void publish(const std::string &line) {
         service();
-        const bool nl = line.empty() || line.back() != '\n';
-        for (size_t i = 0; i < clients_.size();) {
-            Client &c = clients_[i];
-            c.out.append(line);
-            if (nl) c.out.push_back('\n');
-            if (!flush(c) || c.out.size() - c.off > kMaxBacklog) {
-                drop(i);
-                continue;
-            }
-            ++i;
-        }
+        send_all(line, false);
+    }
+
+    // A line that no client may lose for backlog (an event such as `calib`).
+    void publish_keep(const std::string &line) {
+        service();
+        send_all(line, true);
     }
 
 private:
+    // One queued line (newline included). `keep`: an event (calib): never dropped for backlog.
+    struct Line {
+        std::string s;
+        bool keep;
+    };
     struct Client {
         int fd;
-        std::string out;
-        size_t off = 0;
+        std::deque<Line> q;  // whole lines; the first may be partly on the wire
+        size_t off = 0;      // bytes of q.front() already sent
+        size_t bytes = 0;    // queued bytes not sent yet
     };
     static bool fail(std::string *err, const std::string &what, int e) {
         if (err) *err = what + ": " + strerror(e);
@@ -107,7 +115,8 @@ private:
         for (;;) {
             int c = accept4(fd_, nullptr, nullptr, SOCK_NONBLOCK | SOCK_CLOEXEC);
             if (c < 0) return;
-            clients_.push_back(Client{c, greeting_, 0});
+            clients_.push_back(Client{c, {}, 0, 0});
+            if (!greeting_.empty()) enqueue(clients_.back(), greeting_, true);
         }
     }
     static bool drain_input(Client &c) {
@@ -119,25 +128,71 @@ private:
             return errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR;
         }
     }
+    static void enqueue(Client &c, const std::string &line, bool keep) {
+        Line l{line, keep};
+        if (l.s.empty() || l.s.back() != '\n') l.s.push_back('\n');
+        c.bytes += l.s.size();
+        c.q.push_back(std::move(l));
+    }
+
+    // Sends as much queued data as the kernel takes; false on a dead peer.
     static bool flush(Client &c) {
-        while (c.off < c.out.size()) {
-            ssize_t n = send(c.fd, c.out.data() + c.off, c.out.size() - c.off, MSG_DONTWAIT | MSG_NOSIGNAL);
+        while (!c.q.empty()) {
+            const std::string &s = c.q.front().s;
+            ssize_t n = send(c.fd, s.data() + c.off, s.size() - c.off, MSG_DONTWAIT | MSG_NOSIGNAL);
             if (n > 0) {
                 c.off += size_t(n);
+                c.bytes -= size_t(n);
+                if (c.off == s.size()) {
+                    c.q.pop_front();
+                    c.off = 0;
+                }
                 continue;
             }
             if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) break;
             if (n < 0 && errno == EINTR) continue;
             return false;
         }
-        if (c.off == c.out.size()) {
-            c.out.clear();
-            c.off = 0;
-        } else if (c.off > 65536 && c.off * 2 > c.out.size()) {
-            c.out.erase(0, c.off);
-            c.off = 0;
-        }
         return true;
+    }
+
+    // Over the limit: the oldest whole lines that are not on the wire yet go, never a part of a line. The line
+    // being sent is finished, `keep` lines and the newest line stay. Returns the number of lines dropped.
+    static size_t shed(Client &c) {
+        size_t n = 0;
+        auto it = c.q.begin();
+        if (c.off > 0 && it != c.q.end()) ++it;
+        while (c.bytes > kMaxBacklog && it != c.q.end()) {
+            if (it->keep || std::next(it) == c.q.end()) {
+                ++it;
+                continue;
+            }
+            c.bytes -= it->s.size();
+            it = c.q.erase(it);
+            ++n;
+        }
+        return n;
+    }
+
+    // One line to every client. A client that does not read fast enough loses its oldest queued lines, whole
+    // ones (counted); it is disconnected only when dead, or when the lines that may not be dropped alone
+    // exceed twice the limit (a client that reads nothing at all).
+    void send_all(const std::string &line, bool keep) {
+        for (size_t i = 0; i < clients_.size();) {
+            Client &c = clients_[i];
+            enqueue(c, line, keep);
+            if (!flush(c)) {
+                drop(i);
+                continue;
+            }
+            dropped_lines_ += shed(c);
+            if (c.bytes > 2 * kMaxBacklog) {
+                ++slow_drops_;
+                drop(i);
+                continue;
+            }
+            ++i;
+        }
     }
     void drop(size_t i) {
         ::close(clients_[i].fd);
@@ -148,6 +203,8 @@ private:
     int fd_ = -1;
     std::string path_, greeting_;
     std::vector<Client> clients_;
+    uint64_t slow_drops_ = 0;
+    uint64_t dropped_lines_ = 0;
 };
 
 }  // namespace roadsense
