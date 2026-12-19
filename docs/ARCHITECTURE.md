@@ -139,6 +139,31 @@ a camerad; modeld, the sign provider and the api read the geometry and
 intrinsics from the ring header and do not care which one runs. Run exactly one
 (the systemd units `Conflicts=` each other).
 
+### camerad-uvc: a standard USB camera (UVC, MJPEG)
+
+`camerad-uvc [--usb VVVV:PPPP] [--serial S] [--config FILE] [--verbose] [--frames N] [--no-preview]`,
+`camerad-uvc --list` (source `camerad-uvc/main.cc`, single thread, V4L2 + libjpeg-turbo). Written for the dual
+camera module of [DUALCAM.md](DUALCAM.md); any UVC camera with MJPEG works.
+
+* **Which camera:** by USB identity, `usb_id` (vendor:product) and optionally `serial` in
+  `<config dir>/camera-uvc.json`, looked up in sysfs at every (re)connection. Not by `/dev/videoN` (the numbers
+  change on replug) and not by USB port: the two cameras of the module have different product ids (`2ab8:a101`
+  narrow, `2ab8:c101` wide), so they can sit on any port of any hub. Two cameras of the same model need different
+  serial strings; if those are equal too, only the port tells them apart, which this daemon does not use.
+  `--list` prints identity, serial, port and node of every USB camera present.
+* **Stream:** MJPEG at `width` x `height`, `fps` (default 1280x720 at 30), mmap streaming with 4 buffers; when more
+  than one frame is waiting only the newest is decoded. `ts_mono_ns` is the driver's start-of-frame time when it
+  is on CLOCK_MONOTONIC and plausible, else the dequeue time. 4:2:2 JPEG (what these cameras send) is decoded raw:
+  Y straight into the ring slot, chroma rows averaged in pairs into the NV12 UV plane; 4:2:0 is copied.
+* **Robustness:** waits for the camera (1 s retries); reopens on a device error, on hang-up and after 3 s without
+  a frame. Frames with a transfer error are counted (`rejected`), never decoded.
+* **Config:** `focal_px`, `cx`, `cy` go into the ring header as with the other sources; `preview_every`;
+  `power_line_hz` and `dynamic_fps` (0 keeps the frame rate in the dark) set camera controls, -1 leaves them.
+* **Install:** `scripts/install-camerad-uvc.sh [--enable|--disable]`, unit `roadsense-camerad-uvc.service`. A
+  consumer that names the camera unit has to be told (the car backend: `BACKEND_ROADSENSE_UNITS`).
+* **Measured** on the reference phone, 2026-12-19, bench, full stack running: camera 29.8 fps, 0 rejected, road
+  14.9 runs/s, signs 4.4/s; decode + NV12 about 17 ms a frame with the stack idle (`camerad-uvc --verbose`).
+
 ### camerad-dvr: USB "DVR" head-unit camera (Huiying/Buildwin, USB 1902:3241)
 
 A cheap car head-unit camera that enumerates only as a USB mass-storage disk

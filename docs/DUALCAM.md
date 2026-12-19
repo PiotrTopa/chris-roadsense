@@ -12,7 +12,7 @@ and what is still unchecked. State as of 2026-12-04.
 | Lens spacer under the M12 holder | printed, fits, focus reached |
 | Windscreen mount (tray + glued base) | designed and sliced; not yet printed or tried in the car |
 | Glare hood against windscreen reflections | design notes only (below) |
-| Use by camerad / the stack | not started |
+| Use by camerad / the stack | `camerad-uvc` (docs/ARCHITECTURE.md, "Alternative camera sources"): narrow camera as the stack's source on the reference phone since 2026-12-19, bench-verified; focal length and mount calibration still to measure; wide camera not consumed yet |
 
 ## Firmware and focusing
 

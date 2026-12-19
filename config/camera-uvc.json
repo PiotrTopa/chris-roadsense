@@ -1,0 +1,14 @@
+{
+ "usb_id": "2ab8:a101",
+ "serial": "",
+ "width": 1280,
+ "height": 720,
+ "fps": 30,
+ "focal_px": 1256.0,
+ "cx": 640.0,
+ "cy": 360.0,
+ "preview_every": 3,
+ "power_line_hz": -1,
+ "dynamic_fps": -1,
+ "_comment": "Dual USB camera module (docs/DUALCAM.md): 2ab8:a101 is the narrow camera (6 mm lens, about 54 x 29 deg), 2ab8:c101 the wide one (about 100 deg, focal_px about 537 at 1280 wide). focal_px 1256 = 640 / tan(27 deg) from the lens data, NOT measured: calibrate with a checkerboard. The camera is found by usb_id (and serial, if set) on any port. dynamic_fps 0 stops the camera from lowering its frame rate in the dark; -1 leaves the camera's own setting, as power_line_hz -1 does."
+}

@@ -35,6 +35,11 @@ cmake_dependent_option(ROADSENSE_CAMERAD_REPLAY "Build camerad-replay (needs lib
 if(ROADSENSE_CAMERAD_REPLAY)
   add_subdirectory(camerad-replay)
 endif()
+# camerad-uvc: alternative camera source (a standard USB camera, MJPEG over V4L2, chosen by USB identity).
+cmake_dependent_option(ROADSENSE_CAMERAD_UVC "Build camerad-uvc (needs libjpeg-turbo)" ON "JPEG_FOUND" OFF)
+if(ROADSENSE_CAMERAD_UVC)
+  add_subdirectory(camerad-uvc)
+endif()
 add_subdirectory(modeld)
 add_subdirectory(envd)
 add_subdirectory(laned)
